@@ -6,7 +6,7 @@
 const BNH_CONFIG = {
   // 1. Pega aquí la URL "/exec" cuando despliegues tu Google Apps Script
   //    (también puedes configurarla desde el botón "Conectar API" en la pantalla)
-  GOOGLE_SCRIPT_URL: "",
+  GOOGLE_SCRIPT_URL: "https://script.google.com/a/macros/bnhmedical.com/s/AKfycbyPtDkLSRhVBC7bhDyx1j683qtzJEyVi6Tepl3nmkMVnN-924Jf2i7LyuCHQKNEUlL9/exec",
 
   // 2. Valores por defecto para las columnas obligatorias de tu plantilla Odoo
   COMPANIA_DEFAULT: "BNH EQUIPOS Y SUMINISTROS MEDICOS S.A",
