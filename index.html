@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BNH Medical | Control de Inventario, Garantías y Plantilla Odoo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/theme-bnh.css" />
+</head>
+<body>
+  <div class="top-accent-bar"></div>
+
+  <!-- ENCABEZADO CORPORATIVO + BNH MEDICAL -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand-box">
+        <img src="assets/logo-bnh.png" alt="+ BNH MEDICAL" class="brand-logo" />
+        <div class="brand-divider"></div>
+        <div class="brand-titles">
+          <h1>Gestión de Almacén Principal, Garantías &amp; Pre-Migración Odoo</h1>
+          <p>BNH Equipos y Suministros Médicos S.A. &bull; Lote Mindray PI/ISTO 42437783</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <span id="conexionBadge" class="badge badge-info">Modo Local</span>
+        <button class="btn btn-outline" onclick="abrirModalApi()">Conectar Google Script</button>
+        <button class="btn btn-entry" onclick="abrirModal('modalEntrada')">+ Registrar Entrada</button>
+        <button class="btn btn-primary" onclick="abrirModal('modalSalida')">Registrar Salida</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- TARJETAS DE INDICADORES (KPIs) -->
+    <section class="kpi-grid" aria-label="Indicadores de inventario">
+      <article class="kpi-card">
+        <div class="kpi-label">Referencias Activas (SKUs)</div>
+        <div class="kpi-value" id="kpiSkus">21</div>
+        <div class="kpi-sub" id="kpiUnidades">37 uds. disponibles</div>
+      </article>
+
+      <article class="kpi-card accent-green">
+        <div class="kpi-label">Valor en Almacén Principal</div>
+        <div class="kpi-value" id="kpiCosto">$28,618.75</div>
+        <div class="kpi-sub">Costo FOB/CPT Factura Mindray</div>
+      </article>
+
+      <article class="kpi-card accent-warn">
+        <div class="kpi-label">Esperando Entrega Técnico</div>
+        <div class="kpi-value" id="kpiEsperando">0</div>
+        <div class="kpi-sub">Precargadas (recepción día siguiente)</div>
+      </article>
+
+      <article class="kpi-card accent-slate">
+        <div class="kpi-label">Almacén Garantía (Casa Matriz)</div>
+        <div class="kpi-value" id="kpiCasaMatriz">0</div>
+        <div class="kpi-sub">Listas o en tránsito DHL / RMA</div>
+      </article>
+    </section>
+
+    <!-- PESTAÑAS DE NAVEGACIÓN -->
+    <nav class="tabs-bar" aria-label="Secciones del sistema">
+      <button class="tab-btn active" data-tab="panelAlmacen">1. Almacén Principal</button>
+      <button class="tab-btn" data-tab="panelGarantia">2. Almacén de Garantía (Casa Matriz)</button>
+      <button class="tab-btn" data-tab="panelKardex">3. Historial Entradas y Salidas</button>
+      <button class="tab-btn" data-tab="panelOdoo">4. Plantilla Maestro Odoo (18 Columnas)</button>
+    </nav>
+
+    <!-- PESTAÑA 1: ALMACÉN PRINCIPAL -->
+    <section id="panelAlmacen" class="tab-panel active">
+      <div class="panel-card">
+        <div class="toolbar">
+          <div class="toolbar-group">
+            <input type="text" id="buscarInventario" placeholder="Buscar por código SKU, descripción o categoría..." style="min-width:290px;" />
+          </div>
+          <div class="toolbar-group">
+            <button class="btn btn-entry" onclick="abrirModal('modalEntrada')">+ Dar Entrada a Mercancía</button>
+            <button class="btn btn-primary" onclick="abrirModal('modalSalida')">Dar Salida (Venta / Garantía)</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Referencia Interna (SKU)</th>
+                <th>Nombre de la Pieza / Parte</th>
+                <th>Categoría</th>
+                <th>Precio Compra (USD)</th>
+                <th>Precio Venta (Manual)</th>
+                <th>Stock Actual</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="tablaInventarioBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- PESTAÑA 2: ALMACÉN DE GARANTÍA (CASA MATRIZ) -->
+    <section id="panelGarantia" class="tab-panel">
+      <div class="panel-card">
+        <div class="toolbar">
+          <div class="toolbar-group">
+            <input type="text" id="buscarGarantia" placeholder="Buscar por cliente, serial, Ticket Mindray o Guía DHL..." style="min-width:310px;" />
+          </div>
+          <div class="toolbar-group">
+            <button class="btn btn-outline" onclick="abrirModal('modalGarantiaManual')">+ Ingreso Manual Pieza Dañada</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID RMA / Fecha</th>
+                <th>Pieza Reemplazada</th>
+                <th>Cliente / Equipo / Serial</th>
+                <th>Técnico / Solicitante</th>
+                <th>Ticket Mindray</th>
+                <th>Guía DHL</th>
+                <th>Estado Garantía</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="tablaGarantiaBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- PESTAÑA 3: KARDEX DE MOVIMIENTOS -->
+    <section id="panelKardex" class="tab-panel">
+      <div class="panel-card">
+        <div class="toolbar">
+          <strong>Bitácora auditable de todas las Entradas y Salidas</strong>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Fecha y Hora</th>
+                <th>Tipo Movimiento</th>
+                <th>Código SKU</th>
+                <th>Pieza / Parte</th>
+                <th>Cantidad</th>
+                <th>Solicitante / Responsable</th>
+                <th>Detalle / Trazabilidad</th>
+              </tr>
+            </thead>
+            <tbody id="tablaKardexBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- PESTAÑA 4: PLANTILLA MAESTRA ODOO -->
+    <section id="panelOdoo" class="tab-panel">
+      <div class="panel-card">
+        <div class="toolbar">
+          <div>
+            <strong style="color:var(--bnh-primary);">Vista Previa Oficial para Importación en Odoo</strong>
+            <p style="font-size:0.8rem;color:var(--bnh-slate);">Exporta exactamente las 18 columnas de tu archivo maestro sin columnas extras.</p>
+          </div>
+          <button class="btn btn-primary" onclick="descargarPlantillaOdooCSV()">Descargar CSV para Odoo</button>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Referencia interna</th>
+                <th>Codigo de barras</th>
+                <th>Nombre del producto</th>
+                <th>Tipo de producto</th>
+                <th>Puede ser vendido</th>
+                <th>Puede ser comprado</th>
+                <th>Categoria del producto</th>
+                <th>Precio de compra</th>
+                <th>Precio de Venta</th>
+                <th>Impuestos cliente</th>
+                <th>Rastreo</th>
+                <th>Compañía</th>
+              </tr>
+            </thead>
+            <tbody id="tablaOdooBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL 1: ENTRADA DE MERCANCÍA (ALMACÉN PRINCIPAL) -->
+  <div id="modalEntrada" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2>Registrar Entrada en Almacén Principal</h2>
+        <button class="btn btn-outline btn-sm" onclick="cerrarModal('modalEntrada')">Cerrar</button>
+      </div>
+      <form id="formEntrada">
+        <div class="modal-body">
+          <div class="form-field">
+            <label for="entradaSkuExistente">Seleccionar pieza existente (opcional para autocompletar)</label>
+            <select id="entradaSkuExistente"></select>
+          </div>
+          <div class="form-row">
+            <div class="form-field">
+              <label for="entradaSku">Referencia Interna / SKU *</label>
+              <input type="text" id="entradaSku" required placeholder="Ej: 120-000179-01" />
+            </div>
+            <div class="form-field">
+              <label for="entradaCantidad">Cantidad que ingresa *</label>
+              <input type="number" id="entradaCantidad" min="1" value="1" required />
+            </div>
+          </div>
+          <div class="form-field">
+            <label for="entradaNombre">Nombre de la pieza o parte *</label>
+            <input type="text" id="entradaNombre" required placeholder="Ej: 3C5A Ultrasonic Transducer" />
+          </div>
+          <div class="form-row">
+            <div class="form-field">
+              <label for="entradaCategoria">Categoría Odoo</label>
+              <input type="text" id="entradaCategoria" placeholder="Ej: Transductores" />
+            </div>
+            <div class="form-field">
+              <label for="entradaCosto">Precio de Compra USD</label>
+              <input type="number" id="entradaCosto" step="0.01" min="0" value="0" />
+            </div>
+          </div>
+          <div class="form-field">
+            <label for="entradaDocumento">Factura / Packing List de referencia</label>
+            <input type="text" id="entradaDocumento" placeholder="Ej: Factura Mindray AVE-30439169" />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="cerrarModal('modalEntrada')">Cancelar</button>
+          <button type="submit" class="btn btn-entry">Guardar Entrada</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 2: SALIDA DE MERCANCÍA (VENTA O GARANTÍA) -->
+  <div id="modalSalida" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2>Registrar Salida de Almacén Principal</h2>
+        <button class="btn btn-outline btn-sm" onclick="cerrarModal('modalSalida')">Cerrar</button>
+      </div>
+      <form id="formSalida">
+        <div class="modal-body">
+          <div class="form-row">
+            <div class="form-field">
+              <label for="salidaSolicitante">Persona Solicitante / Técnico *</label>
+              <input type="text" id="salidaSolicitante" required placeholder="Ej: Ing. Eliezer Rea" />
+            </div>
+            <div class="form-field">
+              <label for="salidaMotivo">Motivo de Salida *</label>
+              <select id="salidaMotivo" required>
+                <option value="VENTA">Por Venta</option>
+                <option value="GARANTIA">Por Garantía (Precargar retorno)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-field">
+              <label for="salidaSku">Pieza o Parte Solicitada *</label>
+              <select id="salidaSku" required></select>
+            </div>
+            <div class="form-field">
+              <label for="salidaCantidad">Cantidad *</label>
+              <input type="number" id="salidaCantidad" min="1" value="1" required />
+            </div>
+          </div>
+
+          <!-- Campos condicionales obligatorios cuando es por GARANTÍA -->
+          <div id="bloqueCamposGarantia" class="garantia-box">
+            <strong style="color:var(--bnh-primary);font-size:0.84rem;">
+              Datos de Garantía (La pieza dañada quedará precargada esperando entrega del técnico)
+            </strong>
+            <div class="form-field">
+              <label for="salidaCliente">Cliente / Centro Médico *</label>
+              <input type="text" id="salidaCliente" placeholder="Ej: Clínica Metropolitana Caracas" />
+            </div>
+            <div class="form-row">
+              <div class="form-field">
+                <label for="salidaEquipo">Modelo del Equipo *</label>
+                <input type="text" id="salidaEquipo" placeholder="Ej: Mindray Consona N9 / MX7" />
+              </div>
+              <div class="form-field">
+                <label for="salidaSerial">Serial del Equipo *</label>
+                <input type="text" id="salidaSerial" placeholder="Ej: SN-88492011" />
+              </div>
+            </div>
+            <div class="form-field">
+              <label for="salidaTicket">Número de Caso / Ticket Mindray (opcional hoy)</label>
+              <input type="text" id="salidaTicket" placeholder="Ej: CAS-2026-9941" />
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="cerrarModal('modalSalida')">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Confirmar Salida</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 3: PRECIO DE VENTA E IMPUESTO MANUAL (ODOO) -->
+  <div id="modalPrecio" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2>Asignar Precio de Venta Manual (Odoo)</h2>
+        <button class="btn btn-outline btn-sm" onclick="cerrarModal('modalPrecio')">Cerrar</button>
+      </div>
+      <form id="formPrecio">
+        <input type="hidden" id="precioSku" />
+        <div class="modal-body">
+          <p id="precioNombreInfo" style="font-size:0.86rem;color:var(--bnh-slate);font-weight:600;"></p>
+          <div class="form-row">
+            <div class="form-field">
+              <label for="precioValor">Precio de Venta (USD) *</label>
+              <input type="number" id="precioValor" step="0.01" min="0" required />
+            </div>
+            <div class="form-field">
+              <label for="precioImpuesto">Impuesto en Odoo (opcional)</label>
+              <input type="text" id="precioImpuesto" placeholder="Ej: IVA 16% o dejar vacío" />
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="cerrarModal('modalPrecio')">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Guardar Precio</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 4: EDITAR TICKET MINDRAY / GUÍA DHL EN GARANTÍA -->
+  <div id="modalEditarGarantia" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2>Seguimiento Casa Matriz (Ticket Mindray &amp; Guía DHL)</h2>
+        <button class="btn btn-outline btn-sm" onclick="cerrarModal('modalEditarGarantia')">Cerrar</button>
+      </div>
+      <form id="formEditarGarantia">
+        <input type="hidden" id="editGarantiaId" />
+        <div class="modal-body">
+          <p id="editGarantiaInfo" style="font-size:0.85rem;color:var(--bnh-slate);font-weight:600;"></p>
+          <div class="form-row">
+            <div class="form-field">
+              <label for="editGarantiaTicket">Número de Caso / Ticket Mindray</label>
+              <input type="text" id="editGarantiaTicket" placeholder="Ej: CAS-2026-9941" />
+            </div>
+            <div class="form-field">
+              <label for="editGarantiaDhl">Número de Guía DHL (Envío a China)</label>
+              <input type="text" id="editGarantiaDhl" placeholder="Ej: DHL-4920184721" />
+            </div>
+          </div>
+          <div class="form-field">
+            <label for="editGarantiaEstado">Etapa Actual</label>
+            <select id="editGarantiaEstado">
+              <option value="1. Esperando Técnico">1. Esperando Técnico (Pieza aún en campo)</option>
+              <option value="2. En Almacén Garantía (Por Enviar)">2. En Almacén Garantía (Por Enviar a Casa Matriz)</option>
+              <option value="3. Enviado a Casa Matriz (Tránsito DHL)">3. Enviado a Casa Matriz (Tránsito DHL)</option>
+              <option value="4. Cerrado / Recibido">4. Cerrado / Repuesto Recibido de Mindray</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="cerrarModal('modalEditarGarantia')">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Actualizar Seguimiento</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 5: INGRESO MANUAL DIRECTO A ALMACÉN DE GARANTÍA -->
+  <div id="modalGarantiaManual" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2>Ingreso Manual al Almacén de Garantía</h2>
+        <button class="btn btn-outline btn-sm" onclick="cerrarModal('modalGarantiaManual')">Cerrar</button>
+      </div>
+      <form id="formGarantiaManual">
+        <div class="modal-body">
+          <div class="form-row">
+            <div class="form-field">
+              <label for="garantiaManualSku">Pieza Dañada Recibida *</label>
+              <select id="garantiaManualSku" required></select>
+            </div>
+            <div class="form-field">
+              <label for="garantiaManualCantidad">Cantidad *</label>
+              <input type="number" id="garantiaManualCantidad" min="1" value="1" required />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-field">
+              <label for="garantiaManualTecnico">Técnico que entrega *</label>
+              <input type="text" id="garantiaManualTecnico" required placeholder="Nombre del técnico" />
+            </div>
+            <div class="form-field">
+              <label for="garantiaManualCliente">Cliente *</label>
+              <input type="text" id="garantiaManualCliente" required placeholder="Hospital / Clínica" />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-field">
+              <label for="garantiaManualEquipo">Equipo *</label>
+              <input type="text" id="garantiaManualEquipo" required placeholder="Modelo del equipo" />
+            </div>
+            <div class="form-field">
+              <label for="garantiaManualSerial">Serial del Equipo *</label>
+              <input type="text" id="garantiaManualSerial" required placeholder="Serial S/N" />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-field">
+              <label for="garantiaManualTicket">Ticket Mindray</label>
+              <input type="text" id="garantiaManualTicket" placeholder="Opcional" />
+            </div>
+            <div class="form-field">
+              <label for="garantiaManualDhl">Guía DHL</label>
+              <input type="text" id="garantiaManualDhl" placeholder="Opcional" />
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="cerrarModal('modalGarantiaManual')">Cancelar</button>
+          <button type="submit" class="btn btn-entry">Registrar en Garantía</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 6: CONEXIÓN API GOOGLE APPS SCRIPT -->
+  <div id="modalApi" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2>Conectar con Google Apps Script</h2>
+        <button class="btn btn-outline btn-sm" onclick="cerrarModal('modalApi')">Cerrar</button>
+      </div>
+      <form id="formApi">
+        <div class="modal-body">
+          <div class="form-field">
+            <label for="inputApiUrl">URL de Implementación Web App (termina en /exec)</label>
+            <input type="url" id="inputApiUrl" placeholder="https://script.google.com/macros/s/.../exec" />
+          </div>
+          <p style="font-size:0.8rem;color:var(--bnh-slate);">
+            Si aún no la has publicado, puedes usar y probar todo el sistema en Modo Local y conectar tu hoja de Google Sheets cuando estés listo.
+          </p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="cerrarModal('modalApi')">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Guardar Conexión</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toastMensaje" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
